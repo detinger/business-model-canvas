@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { BookOpen, Award, CheckCircle2, ChevronRight, RefreshCw, ArrowRight } from 'lucide-react';
 import { ACADEMY_LESSONS } from '../data/academyData';
 import confetti from 'canvas-confetti';
@@ -33,11 +33,24 @@ export const LearningHub: React.FC<LearningHubProps> = ({
   completedLessons,
   onMasterLesson
 }) => {
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<string>('intro');
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({}); // questionIndex -> selectedOptionIndex
   const [showQuizFeedback, setShowQuizFeedback] = useState<boolean>(false);
 
   const activeLesson = ACADEMY_LESSONS.find(l => l.id === activeLessonId);
+
+  const scrollContentToTop = () => {
+    requestAnimationFrame(() => {
+      contentRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  };
+
+  const switchLesson = (lessonId: string) => {
+    setActiveLessonId(lessonId);
+    handleResetQuiz();
+    scrollContentToTop();
+  };
 
   const handleSelectOption = (qIdx: number, oIdx: number) => {
     if (showQuizFeedback) return; // Locked once graded
@@ -78,18 +91,15 @@ export const LearningHub: React.FC<LearningHubProps> = ({
 
   const handleNextLesson = () => {
     if (activeLessonId === 'intro') {
-      setActiveLessonId(ACADEMY_LESSONS[0].id);
-      handleResetQuiz();
+      switchLesson(ACADEMY_LESSONS[0].id);
       return;
     }
 
     const currentIdx = ACADEMY_LESSONS.findIndex(l => l.id === activeLessonId);
     if (currentIdx < ACADEMY_LESSONS.length - 1) {
-      setActiveLessonId(ACADEMY_LESSONS[currentIdx + 1].id);
-      handleResetQuiz();
+      switchLesson(ACADEMY_LESSONS[currentIdx + 1].id);
     } else {
-      setActiveLessonId('intro');
-      handleResetQuiz();
+      switchLesson('intro');
     }
   };
 
@@ -106,7 +116,7 @@ export const LearningHub: React.FC<LearningHubProps> = ({
         <nav className="space-y-1.5">
           {/* Intro Lesson Button */}
           <button
-            onClick={() => { setActiveLessonId('intro'); handleResetQuiz(); }}
+            onClick={() => switchLesson('intro')}
             className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-xs font-semibold transition-all ${
               activeLessonId === 'intro'
                 ? 'bg-gradient-to-r from-teal-500/10 to-indigo-500/10 border border-teal-500/30 text-teal-300'
@@ -127,7 +137,7 @@ export const LearningHub: React.FC<LearningHubProps> = ({
             return (
               <button
                 key={lesson.id}
-                onClick={() => { setActiveLessonId(lesson.id); handleResetQuiz(); }}
+                onClick={() => switchLesson(lesson.id)}
                 className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-xs font-semibold border transition-all ${
                   isActive
                     ? `bg-slate-800/50 ${lesson.textColor} border-white/10 shadow-md`
@@ -169,7 +179,10 @@ export const LearningHub: React.FC<LearningHubProps> = ({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto rounded-2xl border border-white/5 bg-slate-900/40 p-6 backdrop-blur-sm shadow-xl">
+      <div
+        ref={contentRef}
+        className="flex-1 overflow-y-auto rounded-2xl border border-white/5 bg-slate-900/40 p-6 backdrop-blur-sm shadow-xl"
+      >
         
         {activeLessonId === 'intro' ? (
           /* Introduction View */

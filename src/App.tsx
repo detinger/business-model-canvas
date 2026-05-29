@@ -144,10 +144,17 @@ function App() {
     }
   };
 
+  const handleSetActiveTab = (tab: 'creator' | 'academy' | 'dashboard') => {
+    setActiveTab(tab);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  };
+
   return (
     <Layout
       activeTab={activeTab}
-      setActiveTab={setActiveTab}
+      setActiveTab={handleSetActiveTab}
       canvases={canvases}
       activeCanvasId={activeCanvasId}
       onSelectCanvas={handleSelectCanvas}
